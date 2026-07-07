@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#005B99">
+<title>Ordkamera — learn Swedish with your camera</title>
+<style>
+  :root {
+    --blue: #005B99;
+    --blue-dark: #00456f;
+    --yellow: #FECC02;
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --text: #1c2733;
+    --muted: #64748b;
+    --green: #16a34a;
+    --red: #dc2626;
+    --orange: #ea8a00;
+    --radius: 14px;
+    --shadow: 0 1px 3px rgba(16, 42, 67, .12), 0 4px 14px rgba(16, 42, 67, .06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column;
+    max-width: 520px; margin: 0 auto;
+  }
+  header {
+    background: var(--blue); color: #fff;
+    padding: 14px 16px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 4px solid var(--yellow);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: .3px; flex: 1; }
+  header h1 span { color: var(--yellow); }
+  .icon-btn {
+    background: rgba(255,255,255,.15); border: none; color: #fff;
+    width: 36px; height: 36px; border-radius: 50%;
+    font-size: 1.05rem; cursor: pointer; line-height: 1;
+  }
+  .badge {
+    background: var(--yellow); color: var(--blue-dark);
+    border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: .85rem;
+  }
+  main { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 90px; }
+  nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 520px;
+    display: flex; background: var(--card);
+    border-top: 1px solid #e2e8f0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav button {
+    flex: 1; background: none; border: none; padding: 10px 0 12px;
+    font-size: .78rem; color: var(--muted); cursor: pointer; font-weight: 600;
+  }
+  nav button .nav-ico { display: block; font-size: 1.45rem; margin-bottom: 2px; }
+  nav button.active { color: var(--blue); }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .panel {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px;
+  }
+  .hint { color: var(--muted); font-size: .9rem; line-height: 1.45; }
+  .btn {
+    display: block; width: 100%; border: none; cursor: pointer;
+    background: var(--blue); color: #fff; font-size: 1.05rem; font-weight: 700;
+    padding: 15px; border-radius: var(--radius); margin-top: 12px;
+  }
+  .btn:active { background: var(--blue-dark); }
+  .btn.secondary { background: #e8eef4; color: var(--blue-dark); }
+  .btn.yellow { background: var(--yellow); color: var(--blue-dark); }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  #scanPhoto { width: 100%; border-radius: var(--radius); display: none; }
+  .spinner {
+    display: none; margin: 18px auto; width: 34px; height: 34px;
+    border: 4px solid #dbe6ef; border-top-color: var(--blue);
+    border-radius: 50%; animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #scanStatus { text-align: center; color: var(--muted); font-size: .9rem; display: none; margin-top: 4px; }
+
+  .word-main { font-size: 1.9rem; font-weight: 800; color: var(--blue-dark); }
+  .word-en { color: var(--muted); font-size: 1.05rem; margin-top: 2px; }
+  .pron { font-size: .9rem; color: var(--muted); font-style: italic; margin-top: 6px; }
+  .example {
+    margin-top: 12px; padding: 10px 12px; background: #f1f6fa;
+    border-left: 4px solid var(--yellow); border-radius: 6px; font-size: .95rem;
+  }
+  .example .sv { font-weight: 600; }
+  .example .en { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+  .obj-head {
+    margin-top: 16px; font-size: .78rem; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .obj-row {
+    display: flex; align-items: center; gap: 12px; padding: 11px 2px;
+    border-bottom: 1px solid #eef2f6; cursor: pointer; font-size: .98rem;
+  }
+  .obj-row input { width: 20px; height: 20px; accent-color: var(--blue); flex-shrink: 0; }
+  .obj-row .w { flex: 1; }
+  .obj-row .w b { color: var(--blue-dark); }
+  .obj-row.saved { opacity: .55; }
+  .obj-row.saved .w::after { content: " ✓ saved"; color: var(--green); font-size: .8rem; font-weight: 700; }
+  .error-box {
+    background: #fef2f2; color: var(--red); border: 1px solid #fecaca;
+    border-radius: var(--radius); padding: 12px 14px; font-size: .9rem;
+    margin-top: 12px; display: none; white-space: pre-wrap;
+  }
+
+  .card-row {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    display: flex; gap: 12px; padding: 10px; margin-bottom: 10px; align-items: center;
+  }
+  .card-row img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
+  .card-row .info { flex: 1; min-width: 0; }
+  .card-row .sv { font-weight: 700; color: var(--blue-dark); }
+  .card-row .en { color: var(--muted); font-size: .88rem; }
+  .card-row .due { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .card-row .due.now { color: var(--orange); font-weight: 700; }
+  .del-btn { background: none; border: none; color: #cbd5e1; font-size: 1.2rem; cursor: pointer; padding: 8px; }
+
+  #reviewImg { width: 100%; max-height: 300px; object-fit: cover; border-radius: var(--radius); }
+  .review-q { text-align: center; font-size: 1.05rem; font-weight: 600; margin: 14px 0 4px; }
+  #reviewAnswer { display: none; text-align: center; margin-top: 8px; }
+  .grade-row { display: none; gap: 8px; margin-top: 14px; }
+  .grade-row button {
+    flex: 1; border: none; border-radius: 10px; padding: 12px 4px;
+    font-weight: 700; cursor: pointer; color: #fff; font-size: .9rem;
+  }
+  .grade-row .g-again { background: var(--red); }
+  .grade-row .g-hard  { background: var(--orange); }
+  .grade-row .g-good  { background: var(--blue); }
+  .grade-row .g-easy  { background: var(--green); }
+  .grade-row small { display: block; font-weight: 400; font-size: .7rem; opacity: .85; }
+
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(15,30,45,.5);
+    z-index: 20; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; border-radius: var(--radius); padding: 20px; width: 100%; max-width: 420px; }
+  .modal h2 { font-size: 1.1rem; margin-bottom: 10px; color: var(--blue-dark); }
+  .modal input {
+    width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+    font-size: .95rem; margin-top: 8px;
+  }
+  #refineBox input {
+    width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+    font-size: .95rem; margin-top: 12px;
+  }
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; font-size: .95rem; line-height: 1.5; }
+  .empty .big { font-size: 2.6rem; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Ordkamera <span>🇸🇪</span></h1>
+  <span class="badge" id="dueBadge" style="display:none">0 due</span>
+  <button class="icon-btn" id="settingsBtn" title="Settings">⚙︎</button>
+</header>
+
+<main>
+  <!-- SCAN VIEW -->
+  <section class="view active" id="view-scan">
+    <div class="panel">
+      <p class="hint">Point your camera at something around you and Claude will tell you what
+      it's called in Swedish — with the right article (<b>en/ett</b>) and an example sentence.</p>
+      <button class="btn" id="snapBtn">📷 &nbsp;Take a photo</button>
+      <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
+    </div>
+    <img id="scanPhoto" alt="">
+    <div class="spinner" id="spinner"></div>
+    <p id="scanStatus">Asking Claude…</p>
+    <div class="error-box" id="scanError"></div>
+    <div class="panel" id="resultPanel" style="display:none">
+      <div class="word-main" id="rWord"></div>
+      <div class="word-en" id="rEnglish"></div>
+      <div class="pron" id="rPron"></div>
+      <div class="example">
+        <div class="sv" id="rExSv"></div>
+        <div class="en" id="rExEn"></div>
+      </div>
+      <div class="obj-head">In this photo — tick the words you want</div>
+      <div id="objList"></div>
+      <button class="btn yellow" id="saveBtn">＋ Save 1 card</button>
+      <button class="btn secondary" id="refineToggle">🤔 Not quite? Tell what it is</button>
+      <div id="refineBox" style="display:none">
+        <input type="text" id="refineInput" placeholder="What is it? e.g. pothole" autocomplete="off">
+        <button class="btn" id="refineBtn">Ask again</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARDS VIEW -->
+  <section class="view" id="view-cards">
+    <div id="cardList"></div>
+  </section>
+
+  <!-- REVIEW VIEW -->
+  <section class="view" id="view-review">
+    <div id="reviewArea"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-view="scan" class="active"><span class="nav-ico">📷</span>Scan</button>
+  <button data-view="cards"><span class="nav-ico">🗂</span>Cards <span id="cardCount"></span></button>
+  <button data-view="review"><span class="nav-ico">🧠</span>Practice <span id="reviewCount"></span></button>
+</nav>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h2>Settings</h2>
+    <p class="hint">Paste your Anthropic API key. It is stored only in this browser
+    (localStorage) and sent only to Anthropic's API.</p>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-…" autocomplete="off">
+    <button class="btn" id="saveKeyBtn">Save</button>
+    <button class="btn secondary" id="closeSettingsBtn">Close</button>
+  </div>
+</div>
+
+<script type="module">
+import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.88.0";
+
+/* ---------- storage ---------- */
+const LS_CARDS = "ordkamera_cards";
+const LS_KEY = "ordkamera_apikey";
+const loadCards = () => JSON.parse(localStorage.getItem(LS_CARDS) || "[]");
+const saveCards = (c) => localStorage.setItem(LS_CARDS, JSON.stringify(c));
+let cards = loadCards();
+
+/* ---------- Claude ---------- */
+const OBJECT_SCHEMA = {
+  type: "object",
+  properties: {
+    swedish: { type: "string", description: "The object in Swedish with its indefinite article, e.g. 'en kopp' or 'ett bord'. Lowercase unless a proper noun." },
+    english: { type: "string", description: "English translation with article, e.g. 'a cup'." },
+    article: { type: "string", enum: ["en", "ett", "none"], description: "The grammatical gender article of the noun, or 'none' if not a common noun." },
+    pronunciation: { type: "string", description: "Short pronunciation hint for an English speaker, e.g. 'kopp — short o, like \"cop\"'." },
+    example_sv: { type: "string", description: "One short, natural, everyday Swedish sentence using the word." },
+    example_en: { type: "string", description: "English translation of the example sentence." }
+  },
+  required: ["swedish", "english", "article", "pronunciation", "example_sv", "example_en"],
+  additionalProperties: false
+};
+const SCHEMA = {
+  type: "object",
+  properties: {
+    objects: {
+      type: "array",
+      description: "Between 1 and 8 clearly visible, distinct objects in the photo, ordered from most to least prominent.",
+      items: OBJECT_SCHEMA
+    }
+  },
+  required: ["objects"],
+  additionalProperties: false
+};
+
+const PROMPT = `You are a friendly Swedish teacher. Look at the photo and list every clearly visible, distinct object a learner could point at — at most 8, ordered from most to least prominent. Name each one the way a native Swedish speaker actually would — the most specific word in common use (e.g. 'ett potthål' for a pothole in a road, not just 'ett hål'), with the correct indefinite article (en/ett). For each object give an English translation, a short pronunciation hint, and one simple everyday example sentence in Swedish (A1-A2 level) with its English translation. Only include things that are actually clearly visible — do not pad the list. If you truly cannot identify anything, return a single object using the most general word that applies (e.g. 'en sak' - a thing).`;
+
+async function identify(imageB64, correction) {
+  const text = correction
+    ? PROMPT + `\n\nThe learner looked at an earlier suggestion and says the main pictured thing is actually: "${correction}". If that is plausible for this photo, trust the learner and list that specific thing FIRST with full details, followed by the other visible objects; otherwise list what you are confident you see.`
+    : PROMPT;
+  const client = new Anthropic({
+    apiKey: localStorage.getItem(LS_KEY),
+    dangerouslyAllowBrowser: true,
+  });
+  const res = await client.messages.create({
+    model: "claude-opus-4-8",
+    max_tokens: 16000,
+    output_config: { format: { type: "json_schema", schema: SCHEMA } },
+    messages: [{
+      role: "user",
+      content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: imageB64 } },
+        { type: "text", text },
+      ],
+    }],
+  });
+  const out = res.content.find(b => b.type === "text")?.text;
+  if (!out) throw new Error("Claude returned an empty response — please try again.");
+  const objects = (JSON.parse(out).objects || []).slice(0, 8);
+  if (!objects.length) throw new Error("Claude couldn't identify anything in the photo — try another one.");
+  return objects;
+}
+
+/* ---------- image helpers ---------- */
+function fileToImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+function resize(img, maxSide, quality) {
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
+/* ---------- spaced repetition (SM-2 lite) ---------- */
+const DAY = 86400000;
+function grade(card, g) {
+  const s = card.srs;
+  if (g === "again") {
+    s.reps = 0; s.interval = 0;
+    s.ease = Math.max(1.3, s.ease - 0.2);
+    s.due = Date.now() + 10 * 60000; // 10 min
+  } else if (g === "hard") {
+    s.ease = Math.max(1.3, s.ease - 0.15);
+    s.interval = Math.max(1, Math.round(s.interval * 1.2)) || 1;
+    s.reps += 1;
+    s.due = Date.now() + s.interval * DAY;
+  } else if (g === "good") {
+    s.reps += 1;
+    s.interval = s.reps === 1 ? 1 : s.reps === 2 ? 3 : Math.round(s.interval * s.ease);
+    s.due = Date.now() + s.interval * DAY;
+  } else { // easy
+    s.ease += 0.15;
+    s.reps += 1;
+    s.interval = s.interval === 0 ? 2 : Math.round(s.interval * s.ease * 1.3);
+    s.due = Date.now() + s.interval * DAY;
+  }
+  saveCards(cards);
+}
+const dueCards = () => cards.filter(c => c.srs.due <= Date.now());
+function dueText(card) {
+  const diff = card.srs.due - Date.now();
+  if (diff <= 0) return "due now";
+  if (diff < DAY) return "due in " + Math.max(1, Math.round(diff / 3600000)) + " h";
+  return "due in " + Math.round(diff / DAY) + " d";
+}
+
+/* ---------- UI: navigation ---------- */
+const views = document.querySelectorAll(".view");
+const navBtns = document.querySelectorAll("nav button");
+function show(name) {
+  views.forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  navBtns.forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "cards") renderCards();
+  if (name === "review") startReview();
+  refreshBadges();
+}
+navBtns.forEach(b => b.onclick = () => show(b.dataset.view));
+
+function refreshBadges() {
+  const due = dueCards().length;
+  const badge = document.getElementById("dueBadge");
+  badge.style.display = due ? "inline-block" : "none";
+  badge.textContent = due + " due";
+  document.getElementById("cardCount").textContent = cards.length ? `(${cards.length})` : "";
+  document.getElementById("reviewCount").textContent = due ? `(${due})` : "";
+}
+
+/* ---------- UI: settings ---------- */
+const settingsModal = document.getElementById("settingsModal");
+document.getElementById("settingsBtn").onclick = () => {
+  document.getElementById("apiKeyInput").value = localStorage.getItem(LS_KEY) || "";
+  settingsModal.classList.add("open");
+};
+document.getElementById("saveKeyBtn").onclick = () => {
+  localStorage.setItem(LS_KEY, document.getElementById("apiKeyInput").value.trim());
+  settingsModal.classList.remove("open");
+};
+document.getElementById("closeSettingsBtn").onclick = () => settingsModal.classList.remove("open");
+
+/* ---------- UI: scan ---------- */
+const fileInput = document.getElementById("fileInput");
+const scanError = document.getElementById("scanError");
+let pending = null; // { objects, thumb, apiB64 }
+
+document.getElementById("snapBtn").onclick = () => {
+  if (!localStorage.getItem(LS_KEY)) {
+    settingsModal.classList.add("open");
+    return;
+  }
+  fileInput.click();
+};
+
+fileInput.onchange = async () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  fileInput.value = "";
+  scanError.style.display = "none";
+  document.getElementById("resultPanel").style.display = "none";
+
+  const img = await fileToImage(file);
+  const photo = document.getElementById("scanPhoto");
+  photo.src = resize(img, 900, 0.8);
+  photo.style.display = "block";
+  document.getElementById("spinner").style.display = "block";
+  document.getElementById("scanStatus").style.display = "block";
+
+  try {
+    const apiB64 = resize(img, 1024, 0.8).split(",")[1];
+    const objects = await identify(apiB64);
+    pending = { objects, thumb: resize(img, 512, 0.6), apiB64 };
+    showResult(objects);
+  } catch (err) {
+    let msg = err?.message || String(err);
+    if (err instanceof Anthropic.AuthenticationError) {
+      msg = "Your API key was rejected (401). Open ⚙︎ Settings and check it.";
+    } else if (err instanceof Anthropic.APIConnectionError) {
+      msg = "Could not reach the Anthropic API — check your internet connection.";
+    } else if (err instanceof Anthropic.RateLimitError) {
+      msg = "Rate limited — wait a moment and try again.";
+    }
+    scanError.textContent = msg;
+    scanError.style.display = "block";
+  } finally {
+    document.getElementById("spinner").style.display = "none";
+    document.getElementById("scanStatus").style.display = "none";
+  }
+};
+
+function showResult(objects) {
+  const main = objects[0];
+  document.getElementById("rWord").textContent = main.swedish;
+  document.getElementById("rEnglish").textContent = main.english;
+  document.getElementById("rPron").textContent = main.pronunciation;
+  document.getElementById("rExSv").textContent = main.example_sv;
+  document.getElementById("rExEn").textContent = main.example_en;
+
+  const list = document.getElementById("objList");
+  list.innerHTML = "";
+  objects.forEach((o, i) => {
+    const row = document.createElement("label");
+    row.className = "obj-row";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = i === 0; // main word pre-ticked
+    cb.dataset.index = i;
+    cb.onchange = updateSaveBtn;
+    const w = document.createElement("span");
+    w.className = "w";
+    const b = document.createElement("b");
+    b.textContent = o.swedish;
+    w.appendChild(b);
+    w.appendChild(document.createTextNode(" · " + o.english));
+    row.appendChild(cb);
+    row.appendChild(w);
+    list.appendChild(row);
+  });
+
+  document.getElementById("refineBox").style.display = "none";
+  document.getElementById("refineInput").value = "";
+  document.getElementById("resultPanel").style.display = "block";
+  updateSaveBtn();
+}
+
+function updateSaveBtn() {
+  const n = document.querySelectorAll("#objList input:checked:not(:disabled)").length;
+  const sb = document.getElementById("saveBtn");
+  sb.textContent = n ? `＋ Save ${n} card${n === 1 ? "" : "s"}` : "Tick words above to save";
+  sb.disabled = n === 0;
+}
+
+document.getElementById("refineToggle").onclick = () => {
+  const box = document.getElementById("refineBox");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+  if (box.style.display === "block") document.getElementById("refineInput").focus();
+};
+
+async function refine() {
+  const correction = document.getElementById("refineInput").value.trim();
+  if (!pending || !correction) return;
+  const btn = document.getElementById("refineBtn");
+  btn.disabled = true; btn.textContent = "Asking Claude…";
+  scanError.style.display = "none";
+  try {
+    const objects = await identify(pending.apiB64, correction);
+    pending.objects = objects;
+    showResult(objects);
+  } catch (err) {
+    scanError.textContent = err?.message || String(err);
+    scanError.style.display = "block";
+  } finally {
+    btn.disabled = false; btn.textContent = "Ask again";
+  }
+}
+document.getElementById("refineBtn").onclick = refine;
+document.getElementById("refineInput").onkeydown = (e) => { if (e.key === "Enter") refine(); };
+
+function addCard(r, thumb) {
+  cards.push({
+    id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+    ...r,
+    image: thumb,
+    createdAt: Date.now(),
+    srs: { reps: 0, interval: 0, ease: 2.5, due: Date.now() },
+  });
+  try {
+    saveCards(cards);
+  } catch (e) {
+    cards.pop();
+    alert("Storage is full — delete some old cards first (browser storage limit).");
+    return;
+  }
+  refreshBadges();
+}
+
+document.getElementById("saveBtn").onclick = () => {
+  if (!pending) return;
+  let saved = 0;
+  document.querySelectorAll("#objList .obj-row").forEach(row => {
+    const cb = row.querySelector("input");
+    if (cb.checked && !cb.disabled) {
+      addCard(pending.objects[cb.dataset.index], pending.thumb);
+      cb.disabled = true;
+      row.classList.add("saved");
+      saved++;
+    }
+  });
+  if (saved) {
+    const b = document.getElementById("saveBtn");
+    b.textContent = `✓ Saved ${saved} card${saved === 1 ? "" : "s"}!`;
+    b.disabled = true;
+  }
+};
+
+// exposed for testing in the browser console
+window.__ord = {
+  demoResult(objects, thumb) { pending = { objects, thumb, apiB64: null }; showResult(objects); }
+};
+
+/* ---------- UI: card list ---------- */
+function renderCards() {
+  const list = document.getElementById("cardList");
+  list.innerHTML = "";
+  if (!cards.length) {
+    list.innerHTML = `<div class="empty"><div class="big">🗂</div>No cards yet.<br>Scan something with the camera to create your first one!</div>`;
+    return;
+  }
+  [...cards].sort((a, b) => a.srs.due - b.srs.due).forEach(c => {
+    const row = document.createElement("div");
+    row.className = "card-row";
+    const isDue = c.srs.due <= Date.now();
+    row.innerHTML = `
+      <img src="${c.image}" alt="">
+      <div class="info">
+        <div class="sv">${c.swedish}</div>
+        <div class="en">${c.english}</div>
+        <div class="due ${isDue ? "now" : ""}">${dueText(c)}</div>
+      </div>
+      <button class="del-btn" title="Delete card">✕</button>`;
+    row.querySelector(".del-btn").onclick = () => {
+      if (!confirm(`Delete "${c.swedish}"?`)) return;
+      cards = cards.filter(x => x.id !== c.id);
+      saveCards(cards);
+      renderCards(); refreshBadges();
+    };
+    list.appendChild(row);
+  });
+}
+
+/* ---------- UI: review ---------- */
+let queue = [];
+function startReview() {
+  queue = dueCards();
+  nextReview();
+}
+function nextReview() {
+  const area = document.getElementById("reviewArea");
+  queue = queue.filter(c => c.srs.due <= Date.now());
+  if (!queue.length) {
+    const total = cards.length;
+    area.innerHTML = `<div class="empty"><div class="big">🎉</div>
+      ${total ? "Nothing due right now — bra jobbat!<br>Come back later." :
+      "No cards yet. Scan something first!"}</div>`;
+    refreshBadges();
+    return;
+  }
+  const card = queue[0];
+  area.innerHTML = `
+    <div class="panel">
+      <img id="reviewImg" src="${card.image}" alt="">
+      <div class="review-q">Vad heter det på svenska?</div>
+      <p class="hint" style="text-align:center">(${card.english})</p>
+      <div id="reviewAnswer">
+        <div class="word-main">${card.swedish}</div>
+        <div class="pron">${card.pronunciation || ""}</div>
+        ${card.example_sv ? `<div class="example" style="text-align:left">
+          <div class="sv">${card.example_sv}</div><div class="en">${card.example_en}</div></div>` : ""}
+      </div>
+      <button class="btn" id="revealBtn">Show answer</button>
+      <div class="grade-row" id="gradeRow">
+        <button class="g-again">Again<small>10 min</small></button>
+        <button class="g-hard">Hard<small>~1 d</small></button>
+        <button class="g-good">Good<small>${card.srs.reps === 0 ? "1 d" : card.srs.reps === 1 ? "3 d" : Math.round(card.srs.interval * card.srs.ease) + " d"}</small></button>
+        <button class="g-easy">Easy<small>${card.srs.interval === 0 ? "2 d" : Math.round(card.srs.interval * card.srs.ease * 1.3) + " d"}</small></button>
+      </div>
+    </div>`;
+  document.getElementById("revealBtn").onclick = () => {
+    document.getElementById("reviewAnswer").style.display = "block";
+    document.getElementById("revealBtn").style.display = "none";
+    document.getElementById("gradeRow").style.display = "flex";
+  };
+  const rate = g => { grade(card, g); queue.shift(); nextReview(); };
+  area.querySelector(".g-again").onclick = () => rate("again");
+  area.querySelector(".g-hard").onclick = () => rate("hard");
+  area.querySelector(".g-good").onclick = () => rate("good");
+  area.querySelector(".g-easy").onclick = () => rate("easy");
+}
+
+/* ---------- init ---------- */
+refreshBadges();
+if (!localStorage.getItem(LS_KEY)) settingsModal.classList.add("open");
+</script>
+</body>
+</html>
