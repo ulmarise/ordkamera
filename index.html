@@ -86,12 +86,21 @@
   #scanStatus { text-align: center; color: var(--muted); font-size: .9rem; display: none; margin-top: 4px; }
 
   .word-main { font-size: 1.9rem; font-weight: 800; color: var(--blue-dark); }
+  .word-row { display: flex; align-items: center; gap: 10px; }
+  .speak-btn {
+    background: #e8eef4; border: none; border-radius: 50%;
+    width: 40px; height: 40px; font-size: 1.05rem; cursor: pointer; flex-shrink: 0;
+  }
+  .speak-btn:active { background: #d3dfe9; }
+  .speak-btn.small { width: 32px; height: 32px; font-size: .85rem; }
   .word-en { color: var(--muted); font-size: 1.05rem; margin-top: 2px; }
   .pron { font-size: .9rem; color: var(--muted); font-style: italic; margin-top: 6px; }
   .example {
-    margin-top: 12px; padding: 10px 12px; background: #f1f6fa;
+    margin-top: 12px; padding: 10px 44px 10px 12px; background: #f1f6fa;
     border-left: 4px solid var(--yellow); border-radius: 6px; font-size: .95rem;
+    position: relative;
   }
+  .example .speak-btn { position: absolute; top: 8px; right: 8px; }
   .example .sv { font-weight: 600; }
   .example .en { color: var(--muted); font-size: .88rem; margin-top: 2px; }
   .obj-head {
@@ -180,12 +189,16 @@
     <p id="scanStatus">Asking Claude…</p>
     <div class="error-box" id="scanError"></div>
     <div class="panel" id="resultPanel" style="display:none">
-      <div class="word-main" id="rWord"></div>
+      <div class="word-row">
+        <div class="word-main" id="rWord"></div>
+        <button class="speak-btn" id="speakMain" title="Listen">🔊</button>
+      </div>
       <div class="word-en" id="rEnglish"></div>
       <div class="pron" id="rPron"></div>
       <div class="example">
         <div class="sv" id="rExSv"></div>
         <div class="en" id="rExEn"></div>
+        <button class="speak-btn small" id="speakExample" title="Listen">🔊</button>
       </div>
       <div class="obj-head">In this photo — tick the words you want</div>
       <div id="objList"></div>
@@ -291,6 +304,30 @@ async function identify(imageB64, correction) {
   const objects = (JSON.parse(out).objects || []).slice(0, 8);
   if (!objects.length) throw new Error("Claude couldn't identify anything in the photo — try another one.");
   return objects;
+}
+
+/* ---------- speech (built-in device TTS, free) ---------- */
+let svVoice = null, voiceWarned = false;
+function findVoice() {
+  svVoice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith("sv")) || null;
+}
+if ("speechSynthesis" in window) {
+  findVoice();
+  speechSynthesis.onvoiceschanged = findVoice;
+}
+function speak(text) {
+  if (!("speechSynthesis" in window) || !text) return;
+  if (!svVoice) findVoice();
+  if (!svVoice && !voiceWarned) {
+    voiceWarned = true;
+    alert("No Swedish voice found on this device — using the default voice instead. On Android, install the 'Speech Recognition & Synthesis' (Google TTS) app and add Swedish; iPhones have Swedish built in.");
+  }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "sv-SE";
+  if (svVoice) u.voice = svVoice;
+  u.rate = 0.9;
+  speechSynthesis.speak(u);
 }
 
 /* ---------- image helpers ---------- */
@@ -434,6 +471,8 @@ function showResult(objects) {
   document.getElementById("rPron").textContent = main.pronunciation;
   document.getElementById("rExSv").textContent = main.example_sv;
   document.getElementById("rExEn").textContent = main.example_en;
+  document.getElementById("speakMain").onclick = () => speak(main.swedish);
+  document.getElementById("speakExample").onclick = () => speak(main.example_sv);
 
   const list = document.getElementById("objList");
   list.innerHTML = "";
@@ -451,8 +490,14 @@ function showResult(objects) {
     b.textContent = o.swedish;
     w.appendChild(b);
     w.appendChild(document.createTextNode(" · " + o.english));
+    const sp = document.createElement("button");
+    sp.className = "speak-btn small";
+    sp.textContent = "🔊";
+    sp.title = "Listen";
+    sp.onclick = (e) => { e.preventDefault(); e.stopPropagation(); speak(o.swedish); };
     row.appendChild(cb);
     row.appendChild(w);
+    row.appendChild(sp);
     list.appendChild(row);
   });
 
@@ -591,7 +636,10 @@ function nextReview() {
       <div class="review-q">Vad heter det på svenska?</div>
       <p class="hint" style="text-align:center">(${card.english})</p>
       <div id="reviewAnswer">
-        <div class="word-main">${card.swedish}</div>
+        <div class="word-row" style="justify-content:center">
+          <div class="word-main">${card.swedish}</div>
+          <button class="speak-btn" id="revSpeak" title="Listen">🔊</button>
+        </div>
         <div class="pron">${card.pronunciation || ""}</div>
         ${card.example_sv ? `<div class="example" style="text-align:left">
           <div class="sv">${card.example_sv}</div><div class="en">${card.example_en}</div></div>` : ""}
@@ -609,6 +657,8 @@ function nextReview() {
     document.getElementById("revealBtn").style.display = "none";
     document.getElementById("gradeRow").style.display = "flex";
   };
+  document.getElementById("revSpeak").onclick = () =>
+    speak(card.swedish + (card.example_sv ? ". " + card.example_sv : ""));
   const rate = g => { grade(card, g); queue.shift(); nextReview(); };
   area.querySelector(".g-again").onclick = () => rate("again");
   area.querySelector(".g-hard").onclick = () => rate("hard");

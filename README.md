@@ -48,6 +48,8 @@ the simplest is GitHub Pages:
   hint, and example sentence — and you tick the ones to save as cards.
   A "Not quite?" button lets you correct the identification and re-ask.
   A JSON schema (structured outputs) guarantees a parseable response.
+- **Pronunciation audio**: 🔊 buttons use the device's built-in Swedish
+  text-to-speech voice (Web Speech API) — free, offline, no extra API.
 - **Flashcards**: stored in localStorage with a 512 px thumbnail of your photo
   (~50 KB/card; browser limit fits roughly 80–100 cards — enough for a
   prototype, IndexedDB is the upgrade path).
